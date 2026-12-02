@@ -1,6 +1,6 @@
-const API_BASES = ["https://phim.nguonc.com/api", "https://nguonc.com/api"];
-const SITE_ORIGIN = "https://phim.nguonc.com";
-const UA = "Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36";
+const MAIN_URL = "https://phim.nguonc.com";
+const API_URL = "https://phim.nguonc.com/api";
+const UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36";
 
 function normText(s) {
   if (!s) return "";
@@ -24,7 +24,7 @@ function decodeHtml(s) {
 
 function originOf(url) {
   const m = String(url || "").match(/^(https?:\/\/[^\/]+)/i);
-  return m ? m[1] : SITE_ORIGIN;
+  return m ? m[1] : MAIN_URL;
 }
 
 function resolveRelativeUrl(baseUrl, rel) {
@@ -61,11 +61,7 @@ function getInjectedTmdbKey() {
 async function fetchJson(url, headers) {
   try {
     const res = await fetch(url, {
-      headers: headers || {
-        "User-Agent": UA,
-        "Accept": "application/json, text/plain, */*",
-        "Referer": SITE_ORIGIN + "/"
-      }
+      headers: headers || { "User-Agent": UA, "Referer": MAIN_URL }
     });
     if (!res || !res.ok) return null;
     return await res.json();
@@ -77,31 +73,13 @@ async function fetchJson(url, headers) {
 async function fetchTextSafe(url, headers) {
   try {
     const res = await fetch(url, {
-      headers: headers || {
-        "User-Agent": UA,
-        "Referer": SITE_ORIGIN + "/"
-      }
+      headers: headers || { "User-Agent": UA, "Referer": MAIN_URL }
     });
     if (!res || !res.ok) return "";
     return await res.text();
   } catch (e) {
     return "";
   }
-}
-
-async function fetchApiJson(path) {
-  for (const base of API_BASES) {
-    const origin = originOf(base);
-    const data = await fetchJson(base + path, {
-      "User-Agent": UA,
-      "Accept": "application/json, text/plain, */*",
-      "Referer": origin + "/"
-    });
-    if (data && (data.status === "success" || Array.isArray(data.items) || data.movie)) {
-      return { data, origin };
-    }
-  }
-  return { data: null, origin: SITE_ORIGIN };
 }
 
 function parseTmdbHtml(html) {
@@ -215,8 +193,99 @@ function scoreItem(item, meta, isTv, season) {
   return score;
 }
 
+// Cac bo header chuan tu mediaVariants() trong NguonCProvider.kt
+function buildMediaVariants(embedOrigin) {
+  return [
+    {
+      label: "nav none",
+      headers: {
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+        "Accept-Language": "vi-VN,vi;q=0.8",
+        "Upgrade-Insecure-Requests": "1",
+        "Priority": "u=0, i",
+        "Sec-CH-UA": "\"Chromium\";v=\"148\", \"Google Chrome\";v=\"148\", \"Not/A)Brand\";v=\"99\"",
+        "Sec-CH-UA-Mobile": "?1",
+        "Sec-CH-UA-Platform": "\"Android\"",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-User": "?1",
+        "User-Agent": UA
+      }
+    },
+    {
+      label: "nav ref",
+      headers: {
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+        "Accept-Language": "vi-VN,vi;q=0.8",
+        "Origin": embedOrigin,
+        "Referer": embedOrigin + "/",
+        "Upgrade-Insecure-Requests": "1",
+        "Priority": "u=0, i",
+        "Sec-CH-UA": "\"Chromium\";v=\"148\", \"Google Chrome\";v=\"148\", \"Not/A)Brand\";v=\"99\"",
+        "Sec-CH-UA-Mobile": "?1",
+        "Sec-CH-UA-Platform": "\"Android\"",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-User": "?1",
+        "User-Agent": UA
+      }
+    },
+    {
+      label: "cors",
+      headers: {
+        "Accept": "*/*",
+        "Accept-Language": "vi-VN,vi;q=0.8",
+        "DNT": "1",
+        "Origin": embedOrigin,
+        "Referer": embedOrigin + "/",
+        "Priority": "u=1, i",
+        "Sec-CH-UA": "\"Chromium\";v=\"148\", \"Google Chrome\";v=\"148\", \"Not/A)Brand\";v=\"99\"",
+        "Sec-CH-UA-Mobile": "?1",
+        "Sec-CH-UA-Platform": "\"Android\"",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-GPC": "1",
+        "User-Agent": UA
+      }
+    },
+    {
+      label: "UA Chrome",
+      headers: {
+        "Accept": "*/*",
+        "Accept-Language": "vi-VN,vi;q=0.8",
+        "Origin": embedOrigin,
+        "Referer": embedOrigin + "/",
+        "User-Agent": UA
+      }
+    },
+    {
+      label: "media UA",
+      headers: {
+        "Accept": "*/*",
+        "User-Agent": "stagefright/1.2 (Linux;Android 10)"
+      }
+    },
+    {
+      label: "no header",
+      headers: {}
+    }
+  ];
+}
+
+function firstNonCommentLine(body) {
+  const lines = String(body || "").split(/\r?\n/);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line && !line.startsWith("#")) return line;
+  }
+  return "";
+}
+
 function pickBestVariantUrl(masterText, masterUrl) {
-  const lines = masterText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = String(masterText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   let bestBw = -1;
   let bestUri = "";
   for (let i = 0; i < lines.length; i++) {
@@ -233,64 +302,32 @@ function pickBestVariantUrl(masterText, masterUrl) {
   return bestUri ? resolveRelativeUrl(masterUrl, bestUri) : "";
 }
 
-async function verifyHlsUrl(playlistUrl, headers) {
-  const body = (await fetchTextSafe(playlistUrl, headers)).trim();
-  if (!body.startsWith("#EXTM3U") || body.includes("#ENC-AESGCM")) return null;
-
-  if (body.includes("#EXT-X-STREAM-INF")) {
-    const childUrl = pickBestVariantUrl(body, playlistUrl);
-    if (!childUrl) return null;
-    const childBody = (await fetchTextSafe(childUrl, headers)).trim();
-    if (!childBody.startsWith("#EXTM3U") || childBody.includes("#ENC-AESGCM")) return null;
-    // Neu master khong co duoi .m3u8 nhung playlist con co duoi .m3u8 thi dung luon playlist con
-    if (!/\.m3u8(\?|$)/i.test(playlistUrl) && /\.m3u8(\?|$)/i.test(childUrl)) {
-      return childUrl;
+async function probeSegmentHeaders(segmentUrl, variants) {
+  if (!segmentUrl) return null;
+  const checks = await Promise.all(variants.map(async v => {
+    try {
+      const hdrs = Object.assign({}, v.headers, { "Range": "bytes=0-2047" });
+      const res = await fetch(segmentUrl, { headers: hdrs });
+      return res && res.status >= 200 && res.status < 300 ? v : null;
+    } catch (e) {
+      return null;
     }
-  }
-  return playlistUrl;
+  }));
+  return checks.find(Boolean) || null;
 }
 
-async function requestIssue(embedUrl, postHeaders, bootstrapToken, mainOrigin, prettyMode) {
-  try {
-    const res = await fetch(embedUrl, {
-      method: "POST",
-      headers: postHeaders,
-      body: JSON.stringify({
-        action: "issue",
-        bootstrap: bootstrapToken,
-        playlist_format: "hls",
-        pretty_url: prettyMode,
-        path_chunks: prettyMode,
-        frame_origins: [mainOrigin]
-      })
-    });
-    if (!res || !res.ok) return "";
-    const json = await res.json();
-    const raw = json && typeof json.playlist === "string" ? json.playlist : "";
-    return resolveRelativeUrl(embedUrl, raw);
-  } catch (e) {
-    return "";
-  }
-}
-
-async function resolveStreamc(embedUrl, mainOrigin) {
+async function resolveStreamc(embedUrl) {
   try {
     const embedOrigin = originOf(embedUrl);
     const postHeaders = {
       "Content-Type": "application/json",
-      "Accept": "application/json, text/plain, */*",
-      "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
       "Origin": embedOrigin,
       "Referer": embedUrl,
-      "User-Agent": UA,
-      "X-Requested-With": "XMLHttpRequest",
-      "Sec-Fetch-Dest": "empty",
-      "Sec-Fetch-Mode": "cors",
-      "Sec-Fetch-Site": "same-origin"
+      "User-Agent": UA
     };
     const linkHeaders = {
-      "Origin": embedOrigin,
       "Referer": embedOrigin + "/",
+      "Origin": embedOrigin,
       "User-Agent": UA
     };
 
@@ -299,18 +336,11 @@ async function resolveStreamc(embedUrl, mainOrigin) {
       headers: postHeaders,
       body: JSON.stringify({
         action: "bootstrap",
-        referrer: mainOrigin + "/",
-        frame_origins: [mainOrigin]
+        referrer: MAIN_URL + "/",
+        frame_origins: [MAIN_URL]
       })
     });
-
-    if (!bootRes || !bootRes.ok) {
-      // Neu khong phai Cloudflare 403 thi thu quet link m3u8 truc tiep trong HTML
-      if (bootRes && bootRes.status !== 403 && bootRes.status !== 503) {
-        return await resolveGenericEmbed(embedUrl, mainOrigin);
-      }
-      return null;
-    }
+    if (!bootRes || !bootRes.ok) return null;
 
     let bootJson = null;
     try {
@@ -320,38 +350,70 @@ async function resolveStreamc(embedUrl, mainOrigin) {
     }
     if (!bootJson || !bootJson.bootstrap || bootJson.turnstileEnabled === true) return null;
 
-    // Thu lay link chuan duoi .m3u8 truoc, dung lai cung token bootstrap neu can fallback
-    let playlistUrl = await requestIssue(embedUrl, postHeaders, bootJson.bootstrap, mainOrigin, false);
-    if (!playlistUrl) {
-      playlistUrl = await requestIssue(embedUrl, postHeaders, bootJson.bootstrap, mainOrigin, true);
+    const issueRes = await fetch(embedUrl, {
+      method: "POST",
+      headers: postHeaders,
+      body: JSON.stringify({
+        action: "issue",
+        bootstrap: bootJson.bootstrap,
+        playlist_format: "hls",
+        pretty_url: true,
+        path_chunks: true,
+        frame_origins: [MAIN_URL]
+      })
+    });
+    if (!issueRes || !issueRes.ok) return null;
+
+    let issueJson = null;
+    try {
+      issueJson = await issueRes.json();
+    } catch (e) {
+      return null;
     }
+    const rawPlaylist = issueJson && typeof issueJson.playlist === "string" ? issueJson.playlist : "";
+    const playlistUrl = resolveRelativeUrl(embedUrl, rawPlaylist);
     if (!playlistUrl || !playlistUrl.startsWith("http")) return null;
 
-    const verifiedUrl = await verifyHlsUrl(playlistUrl, linkHeaders);
-    if (!verifiedUrl) return null;
+    // Tai playlist de lay segment dau tien va do bo header chuan cho trinh phat
+    const variants = buildMediaVariants(embedOrigin);
+    let body = (await fetchTextSafe(playlistUrl, linkHeaders)).trim();
+    if (!body.startsWith("#EXTM3U")) {
+      body = (await fetchTextSafe(playlistUrl, variants[0].headers)).trim();
+    }
+    if (!body.startsWith("#EXTM3U") || body.includes("#ENC-AESGCM")) return null;
 
-    return { url: verifiedUrl, headers: linkHeaders };
+    let playUrl = playlistUrl;
+    let mediaBody = body;
+    if (body.includes("#EXT-X-STREAM-INF")) {
+      const childUrl = pickBestVariantUrl(body, playlistUrl);
+      if (childUrl) {
+        const childBody = (await fetchTextSafe(childUrl, linkHeaders)).trim()
+          || (await fetchTextSafe(childUrl, variants[0].headers)).trim();
+        if (childBody.startsWith("#EXTM3U")) {
+          if (childBody.includes("#ENC-AESGCM")) return null;
+          mediaBody = childBody;
+          playUrl = childUrl;
+        }
+      }
+    }
+
+    const firstSegRel = firstNonCommentLine(mediaBody);
+    const firstSegUrl = firstSegRel ? resolveRelativeUrl(playUrl, firstSegRel) : "";
+    const passing = await probeSegmentHeaders(firstSegUrl, variants);
+
+    const isJunkCdn = /hihihoho\d+\.top|amass\d+\.top/i.test(firstSegUrl || playUrl);
+    return {
+      url: playUrl,
+      headers: passing ? passing.headers : linkHeaders,
+      tag: passing ? passing.label : "default",
+      junkCdn: isJunkCdn
+    };
   } catch (e) {
     return null;
   }
 }
 
-async function resolveGenericEmbed(embedUrl, mainOrigin) {
-  const html = await fetchTextSafe(embedUrl, {
-    "Referer": mainOrigin + "/",
-    "User-Agent": UA
-  });
-  if (!html) return null;
-  const m = html.match(/["'](https?:\/\/[^"'\\\s]+\.(?:m3u8|mp4)(?:\?[^"'\\\s]*)?)["']/i);
-  if (!m || !m[1]) return null;
-  const clean = m[1].replace(/\\\//g, "/");
-  return {
-    url: clean,
-    headers: { "Referer": embedUrl, "Origin": originOf(embedUrl), "User-Agent": UA }
-  };
-}
-
-async function resolveServerEpisode(srv, isTv, targetEp, siteOrigin) {
+async function resolveServerEpisode(srv, isTv, targetEp) {
   const serverName = String(srv.server_name || "Nguồn C").trim();
   const epItems = Array.isArray(srv.items) ? srv.items : [];
   if (!epItems.length) return null;
@@ -366,37 +428,32 @@ async function resolveServerEpisode(srv, isTv, targetEp, siteOrigin) {
 
   const epLabel = picked.name || "Full";
 
-  // 1. Uu tien link m3u8 truc tiep neu API co san
   if (picked.m3u8 && String(picked.m3u8).startsWith("http")) {
-    const directHdrs = { "Referer": siteOrigin + "/", "User-Agent": UA };
-    const okM3u8 = await verifyHlsUrl(picked.m3u8.trim(), directHdrs);
-    if (okM3u8) {
+    return {
+      name: "Nguồn C",
+      title: `${serverName} - ${epLabel}`,
+      url: picked.m3u8.trim(),
+      quality: "Auto",
+      headers: { "Referer": MAIN_URL + "/", "User-Agent": UA },
+      _priority: 1
+    };
+  }
+
+  if (picked.embed && /streamc\.xyz/i.test(String(picked.embed))) {
+    const resolved = await resolveStreamc(picked.embed.trim());
+    if (resolved) {
       return {
         name: "Nguồn C",
-        title: `${serverName} - ${epLabel}`,
-        url: okM3u8,
+        title: `${serverName} - ${epLabel}${resolved.junkCdn ? " (CDN tạp)" : ""}`,
+        url: resolved.url,
         quality: "Auto",
-        headers: directHdrs
+        headers: resolved.headers,
+        _priority: resolved.junkCdn ? 3 : 2
       };
     }
   }
 
-  // 2. Giai ma embed (streamc.xyz hoac embed khac)
-  const embedStr = picked.embed ? String(picked.embed).trim() : "";
-  if (!embedStr.startsWith("http")) return null;
-
-  const resolved = /streamc\.xyz/i.test(embedStr)
-    ? await resolveStreamc(embedStr, siteOrigin)
-    : await resolveGenericEmbed(embedStr, siteOrigin);
-
-  if (!resolved) return null;
-  return {
-    name: "Nguồn C",
-    title: `${serverName} - ${epLabel}`,
-    url: resolved.url,
-    quality: "Auto",
-    headers: resolved.headers
-  };
+  return null;
 }
 
 async function getStreams(tmdbId, mediaType, season, episode) {
@@ -412,11 +469,8 @@ async function getStreams(tmdbId, mediaType, season, episode) {
 
     const seen = {};
     const candidates = [];
-    let siteOrigin = SITE_ORIGIN;
-
     for (const q of queries) {
-      const { data, origin } = await fetchApiJson(`/films/search?keyword=${encodeURIComponent(q)}`);
-      siteOrigin = origin;
+      const data = await fetchJson(`${API_URL}/films/search?keyword=${encodeURIComponent(q)}`);
       const items = data && Array.isArray(data.items) ? data.items : [];
       for (const item of items) {
         if (item.slug && !seen[item.slug]) {
@@ -433,24 +487,33 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     const best = candidates[0];
     if (scoreItem(best, meta, isTv, season) < 35) return [];
 
-    const { data: detail, origin: detailOrigin } = await fetchApiJson(`/film/${encodeURIComponent(best.slug)}`);
+    const detail = await fetchJson(`${API_URL}/film/${encodeURIComponent(best.slug)}`);
     if (!detail || !detail.movie || !Array.isArray(detail.movie.episodes)) return [];
-    siteOrigin = detailOrigin || siteOrigin;
 
     const targetEp = parseInt(episode, 10) || 1;
     const settled = await Promise.all(
-      detail.movie.episodes.map(srv => resolveServerEpisode(srv, isTv, targetEp, siteOrigin))
+      detail.movie.episodes.map(srv => resolveServerEpisode(srv, isTv, targetEp))
     );
 
-    const streams = [];
+    const out = [];
     const seenUrls = {};
-    for (const st of settled) {
-      if (st && st.url && !seenUrls[st.url]) {
-        seenUrls[st.url] = true;
-        streams.push(st);
-      }
-    }
-    return streams;
+    settled
+      .filter(Boolean)
+      .sort((a, b) => (a._priority || 9) - (b._priority || 9))
+      .forEach(st => {
+        if (!seenUrls[st.url]) {
+          seenUrls[st.url] = true;
+          out.push({
+            name: st.name,
+            title: st.title,
+            url: st.url,
+            quality: st.quality,
+            headers: st.headers
+          });
+        }
+      });
+
+    return out;
   } catch (err) {
     console.error("[NguonC]", err);
     return [];

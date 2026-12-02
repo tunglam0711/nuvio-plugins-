@@ -1,0 +1,43 @@
+New-Item -ItemType Directory -Force -Path ".\nuvio-plugins\providers" | Out-Null
+@'
+{
+  "name": "Lam's Nuvio Plugins",
+  "version": "1.0.0",
+  "scrapers": [
+    {
+      "id": "kkphim",
+      "name": "KKPhim",
+      "description": "Phim lẻ, phim bộ Vietsub và Thuyết Minh từ KKPhim",
+      "version": "1.0.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/kkphim.js",
+      "enabled": true,
+      "formats": ["hls"]
+    },
+    {
+      "id": "nguonc",
+      "name": "Nguồn C",
+      "description": "Phim từ NguonC API kèm giải mã HTTP streamc.xyz",
+      "version": "1.0.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/nguonc.js",
+      "enabled": true,
+      "formats": ["hls"]
+    },
+    {
+      "id": "rophim",
+      "name": "RoPhim",
+      "description": "Phim từ RoPhim (hỗ trợ các server HLS/MP4 trực tiếp)",
+      "version": "1.0.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/rophim.js",
+      "enabled": true,
+      "formats": ["hls", "mp4"]
+    }
+  ]
+}
+'@ | Set-Content -Path ".\nuvio-plugins\manifest.json" -Encoding UTF8
+explorer (Resolve-Path ".\nuvio-plugins")

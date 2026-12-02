@@ -25,17 +25,6 @@
       "formats": ["hls"]
     },
     {
-      "id": "rophim",
-      "name": "RoPhim",
-      "description": "Phim từ RoPhim (hỗ trợ các server HLS/MP4 trực tiếp)",
-      "version": "1.0.0",
-      "author": "tunglam0711",
-      "supportedTypes": ["movie", "tv"],
-      "filename": "providers/rophim.js",
-      "enabled": true,
-      "formats": ["hls", "mp4"]
-    },
-    {
       "id": "vsmov",
       "name": "VSMOV",
       "description": "Phim Vietsub, Thuyết Minh, 4K từ VSMOV API",

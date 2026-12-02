@@ -17,7 +17,7 @@
       "id": "nguonc",
       "name": "Nguồn C",
       "description": "Phim từ NguonC API kèm giải mã HTTP streamc.xyz",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "tunglam0711",
       "supportedTypes": ["movie", "tv"],
       "filename": "providers/nguonc.js",

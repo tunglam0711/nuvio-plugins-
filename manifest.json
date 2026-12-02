@@ -1,5 +1,65 @@
 {
   "name": "Lam's Nuvio Plugins",
+  "version": "1.3.0",
+  "scrapers": [
+    {
+      "id": "kkphim",
+      "name": "KKPhim",
+      "description": "Phim lẻ, phim bộ Vietsub và Thuyết Minh từ KKPhim",
+      "version": "1.0.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/kkphim.js",
+      "enabled": true,
+      "formats": ["hls"]
+    },
+    {
+      "id": "nguonc",
+      "name": "Nguồn C",
+      "description": "Phim từ NguonC API kèm giải mã HTTP streamc.xyz",
+      "version": "1.0.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/nguonc.js",
+      "enabled": true,
+      "formats": ["hls"]
+    },
+    {
+      "id": "vsmov",
+      "name": "VSMOV",
+      "description": "Phim Vietsub, Thuyết Minh, 4K từ VSMOV API",
+      "version": "1.1.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/vsmov.js",
+      "enabled": true,
+      "formats": ["hls", "mp4"]
+    },
+    {
+      "id": "onflix",
+      "name": "Onflix",
+      "description": "Phim từ Onflix (Next.js parser, hỗ trợ HLS và streamc)",
+      "version": "1.1.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/onflix.js",
+      "enabled": true,
+      "formats": ["hls"]
+    },
+    {
+      "id": "hdvnn",
+      "name": "HDVNN",
+      "description": "Phim từ HDVNN (AJAX player, hỗ trợ direct, VK, OK.ru, Google Photos)",
+      "version": "1.1.0",
+      "author": "tunglam0711",
+      "supportedTypes": ["movie", "tv"],
+      "filename": "providers/hdvnn.js",
+      "enabled": true,
+      "formats": ["hls", "mp4"]
+    }
+  ]
+}{
+  "name": "Lam's Nuvio Plugins",
   "version": "1.2.0",
   "scrapers": [
     {
